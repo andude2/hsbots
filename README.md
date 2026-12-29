@@ -40,7 +40,8 @@ HSBots declares `autoload 1`, so it starts automatically on each character once 
 | `/actexec <cmd>` | Run `<cmd>` locally |
 | `/aclist` | List connected peers |
 | `/acalias <alias> <cmd>` | Run `<cmd>` on peers in an alias group (`peer_aliases.ini`) |
-| `/acreloadaliases` | Reload `peer_aliases.ini` |
+| `/acreloadaliases` | Reload `peer_aliases.lua` |
+| `/achelp` | Toggle the `/ac` command help window |
 | `/savepeerui` | Save current layout and options |
 | `/peerui importprofile <char>` | Import saved options/sort order from another character |
 

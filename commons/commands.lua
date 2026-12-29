@@ -1,9 +1,31 @@
 -- commons/commands.lua
 -- Actor-based peer command and foreground switching system for HSBots (Hailstone)
 local mq = require('mq')
+local imgui = require('ImGui')
 local actors = require('actors')
 
 local M = {}
+
+M.show_help_window = { value = false }
+
+local COMMAND_HELP = {
+    { cmd = "/aca <cmd>",              desc = "Run <cmd> on all other connected peers" },
+    { cmd = "/acaa <cmd>",             desc = "Run <cmd> on all connected peers including yourself" },
+    { cmd = "/acg <cmd>",              desc = "Run <cmd> on other connected peers in your group" },
+    { cmd = "/acga <cmd>",             desc = "Run <cmd> on connected peers in your group including yourself" },
+    { cmd = "/acz <cmd>",              desc = "Run <cmd> on other connected peers in your current zone" },
+    { cmd = "/acza <cmd>",             desc = "Run <cmd> on connected peers in your current zone including yourself" },
+    { cmd = "/acgz <cmd>",             desc = "Run <cmd> on other connected peers in your group and current zone" },
+    { cmd = "/acgza <cmd>",            desc = "Run <cmd> on connected peers in your group and current zone including yourself" },
+    { cmd = "/act <peer> <cmd>",       desc = "Run <cmd> on one peer (short alias for /actell)" },
+    { cmd = "/actell <peer> <cmd>",    desc = "Run <cmd> on one peer" },
+    { cmd = "/actexec <cmd>",          desc = "Run <cmd> locally" },
+    { cmd = "/aclist",                 desc = "List currently connected peers" },
+    { cmd = "/acalias <alias> <cmd>",  desc = "Run <cmd> on peers in an alias group (peer_aliases.lua)" },
+    { cmd = "/acreloadaliases",        desc = "Reload alias groups from peer_aliases.lua" },
+    { cmd = "/acdebug",                desc = "Dump loaded alias groups to chat" },
+    { cmd = "/achelp",                 desc = "Toggle this /ac command help window" },
+}
 
 local alias_file_path = mq.configDir .. '/peer_aliases.lua'
 local aliases = {}
@@ -455,6 +477,48 @@ end)
 mq.bind("/acdebug", function()
     M.debug_aliases()
 end)
+
+mq.bind("/achelp", function()
+    M.show_help_window.value = not M.show_help_window.value
+end)
+
+function M.draw_help_window()
+    if not M.show_help_window.value then return end
+
+    imgui.SetNextWindowSize(ImVec2(560, 420), ImGuiCond.FirstUseEver)
+    local visible, open = imgui.Begin("HSBots Command Help (/achelp)", M.show_help_window.value, ImGuiWindowFlags.NoCollapse)
+    M.show_help_window.value = open
+
+    if visible then
+        imgui.TextColored(ImVec4(0.7, 0.9, 1, 1), "HSBots /ac Commands")
+        imgui.SameLine()
+        imgui.TextDisabled("(single / command syntax)")
+        imgui.Separator()
+
+        local tableFlags = bit32.bor(
+            ImGuiTableFlags.Borders,
+            ImGuiTableFlags.RowBg,
+            ImGuiTableFlags.Resizable,
+            ImGuiTableFlags.ScrollY
+        )
+        if imgui.BeginTable("##ACHelpTable", 2, tableFlags) then
+            imgui.TableSetupColumn("Command", ImGuiTableColumnFlags.WidthFixed, 190)
+            imgui.TableSetupColumn("Description", ImGuiTableColumnFlags.WidthStretch)
+            imgui.TableHeadersRow()
+
+            for _, entry in ipairs(COMMAND_HELP) do
+                imgui.TableNextRow()
+                imgui.TableNextColumn()
+                imgui.TextColored(ImVec4(1, 1, 0.7, 1), entry.cmd)
+                imgui.TableNextColumn()
+                imgui.TextWrapped(entry.desc)
+            end
+            imgui.EndTable()
+        end
+    end
+
+    imgui.End()
+end
 
 function M.init()
     if actor then return end

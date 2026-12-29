@@ -125,6 +125,9 @@ local function CombinedUI()
             if imgui.MenuItem("Show AA Window", nil, showPeerAAWindow.value) then
                 showPeerAAWindow.value = not showPeerAAWindow.value
             end
+            if imgui.MenuItem("Show /ac Help", nil, command.show_help_window.value) then
+                command.show_help_window.value = not command.show_help_window.value
+            end
             if imgui.MenuItem("Save Config Now") then
                 peers.save_config()
             end
@@ -166,6 +169,7 @@ local function CombinedUI()
 
     peers.draw_aa_window()
     peers.draw_sort_editor()
+    command.draw_help_window()
 
     if not combinedUIOpen.value then
         print("[HSBots] UI closed, exiting script.")
