@@ -30,7 +30,13 @@ HSBots declares `autoload 1`, so it starts automatically on each character once 
 |---|---|
 | `/aca <cmd>` | Run `<cmd>` on all other connected peers |
 | `/acaa <cmd>` | Run `<cmd>` on all connected peers including yourself |
-| `/actell <peer> <cmd>` | Run `<cmd>` on one peer |
+| `/acg <cmd>` | Run `<cmd>` on other connected peers in your group |
+| `/acga <cmd>` | Run `<cmd>` on connected peers in your group including yourself |
+| `/acz <cmd>` | Run `<cmd>` on other connected peers in your current zone |
+| `/acza <cmd>` | Run `<cmd>` on connected peers in your current zone including yourself |
+| `/acgz <cmd>` | Run `<cmd>` on other connected peers in your group and current zone |
+| `/acgza <cmd>` | Run `<cmd>` on connected peers in your group and current zone including yourself |
+| `/act <peer> <cmd>` / `/actell <peer> <cmd>` | Run `<cmd>` on one peer |
 | `/actexec <cmd>` | Run `<cmd>` locally |
 | `/aclist` | List connected peers |
 | `/acalias <alias> <cmd>` | Run `<cmd>` on peers in an alias group (`peer_aliases.ini`) |

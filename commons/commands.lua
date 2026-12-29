@@ -284,6 +284,51 @@ function M.list_peers()
     return count
 end
 
+local function is_in_my_group(name)
+    local ok, members = pcall(function() return mq.TLO.Group.Members() end)
+    if not ok or not members or members <= 0 then
+        return false
+    end
+    local ok_m, present = pcall(function()
+        local m = mq.TLO.Group.Member(name)
+        return m ~= nil and m() ~= nil
+    end)
+    return ok_m and present == true
+end
+
+local function is_in_my_zone(name)
+    local ok, present = pcall(function()
+        local s = mq.TLO.Spawn(string.format('pc "%s"', name))
+        return s ~= nil and s() ~= nil
+    end)
+    return ok and present == true
+end
+
+local function send_filtered(cmd, predicate, include_self, usage)
+    if cmd == '' then
+        print("Usage: " .. usage)
+        return
+    end
+
+    local me = peer_name()
+    local targets = {}
+    for peer in pairs(connectedPeers) do
+        if peer ~= me and predicate(peer) then
+            table.insert(targets, peer)
+        end
+    end
+
+    if #targets > 0 then
+        M.send(targets, cmd)
+    elseif not include_self then
+        print('\ay[HSBots] No matching peers connected.\ax')
+    end
+
+    if include_self then
+        mq.cmd(cmd)
+    end
+end
+
 -- Bind commands
 mq.bind("/actexec", function(...)
     local cmd = table.concat({ ... }, " ")
@@ -314,10 +359,38 @@ mq.bind("/aca", function(...)
     M.broadcast(cmd)
 end)
 
-mq.bind("/actell", function(...)
+mq.bind("/acg", function(...)
+    send_filtered(table.concat({ ... }, " "), is_in_my_group, false, "/acg <command>")
+end)
+
+mq.bind("/acga", function(...)
+    send_filtered(table.concat({ ... }, " "), is_in_my_group, true, "/acga <command>")
+end)
+
+mq.bind("/acz", function(...)
+    send_filtered(table.concat({ ... }, " "), is_in_my_zone, false, "/acz <command>")
+end)
+
+mq.bind("/acza", function(...)
+    send_filtered(table.concat({ ... }, " "), is_in_my_zone, true, "/acza <command>")
+end)
+
+mq.bind("/acgz", function(...)
+    send_filtered(table.concat({ ... }, " "), function(peer)
+        return is_in_my_group(peer) and is_in_my_zone(peer)
+    end, false, "/acgz <command>")
+end)
+
+mq.bind("/acgza", function(...)
+    send_filtered(table.concat({ ... }, " "), function(peer)
+        return is_in_my_group(peer) and is_in_my_zone(peer)
+    end, true, "/acgza <command>")
+end)
+
+local function handle_tell(...)
     local args = { ... }
     if #args < 2 then
-        print("Usage: /actell <peer> <command>")
+        print("Usage: /act <peer> <command> (or /actell <peer> <command>)")
         return
     end
     local peer = args[1]
@@ -325,7 +398,10 @@ mq.bind("/actell", function(...)
     if M.send(peer, cmd) == 0 then
         print(string.format('\ar[HSBots] Failed to send command to %s\ax', peer))
     end
-end)
+end
+
+mq.bind("/act", handle_tell)
+mq.bind("/actell", handle_tell)
 
 mq.bind("/aclist", function()
     M.list_peers()
