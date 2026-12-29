@@ -59,9 +59,22 @@ local function DrawPlayerStats()
     imgui.TextColored(ImVec4(1, 0.7, 0.5, 1), endText)
 end
 
+local lastWinRect = { x = nil, y = nil, w = nil, h = nil }
+local winRectDirtyAt = nil
+local WIN_SAVE_DEBOUNCE_MS = 1000
+
 local function CombinedUI()
     if not combinedUIInitialized then
-        imgui.SetNextWindowSize(ImVec2(350, 700), ImGuiCond.FirstUseEver)
+        local w = tonumber(peers.options.win_w) or 350
+        local h = tonumber(peers.options.win_h) or 700
+        imgui.SetNextWindowSize(ImVec2(w, h), ImGuiCond.FirstUseEver)
+        if tonumber(peers.options.win_x) and tonumber(peers.options.win_y) then
+            imgui.SetNextWindowPos(peers.options.win_x, peers.options.win_y, ImGuiCond.FirstUseEver)
+        end
+        lastWinRect.x = tonumber(peers.options.win_x)
+        lastWinRect.y = tonumber(peers.options.win_y)
+        lastWinRect.w = w
+        lastWinRect.h = h
         combinedUIInitialized = true
     end
 
@@ -70,6 +83,17 @@ local function CombinedUI()
     combinedUIOpen.value = open
 
     if visible then
+        local ok_pos, wx, wy = pcall(imgui.GetWindowPos)
+        local ok_sz, ww, wh = pcall(imgui.GetWindowSize)
+        if ok_pos and ok_sz and wx and wy and ww and wh then
+            wx, wy = math.floor(wx), math.floor(wy)
+            ww, wh = math.floor(ww), math.floor(wh)
+            if wx ~= lastWinRect.x or wy ~= lastWinRect.y or ww ~= lastWinRect.w or wh ~= lastWinRect.h then
+                lastWinRect.x, lastWinRect.y, lastWinRect.w, lastWinRect.h = wx, wy, ww, wh
+                peers.options.win_x, peers.options.win_y, peers.options.win_w, peers.options.win_h = wx, wy, ww, wh
+                winRectDirtyAt = mq.gettime()
+            end
+        end
         if imgui.BeginPopupContextWindow("##HubContext") then
             imgui.Text("Switcher Options")
             imgui.Separator()
@@ -172,17 +196,30 @@ local function CombinedUI()
     command.draw_help_window()
 
     if not combinedUIOpen.value then
+        if winRectDirtyAt then
+            peers.save_config(true)
+            winRectDirtyAt = nil
+        end
         print("[HSBots] UI closed, exiting script.")
         mq.exit()
     end
 end
 
--- Initialization
+-- Initialization: wait until character name and server are actually populated (autoload can start during zone entry)
 print("[HSBots] Initializing...")
-local gameState = utils.safeTLO(mq.TLO.MacroQuest.GameState, "UNKNOWN")
-if gameState ~= "INGAME" then
-    print("\ar[HSBots] Not in game. Please enter the world and restart script.\ax")
-    mq.exit()
+local waited = false
+while true do
+    local gs = utils.safeTLO(mq.TLO.MacroQuest.GameState, "UNKNOWN")
+    local name = utils.safeTLO(mq.TLO.Me.CleanName, "")
+    local server = utils.safeTLO(mq.TLO.EverQuest.Server, "")
+    if gs == "INGAME" and name ~= "" and server ~= "" then
+        break
+    end
+    if not waited then
+        print("[HSBots] Waiting for character to enter the world...")
+        waited = true
+    end
+    mq.delay(250)
 end
 
 peers.init()
@@ -192,8 +229,17 @@ print("[HSBots] Running.")
 while mq.TLO.MacroQuest.GameState() == "INGAME" do
     peers.update()
     command.maintain()
+    if winRectDirtyAt and (mq.gettime() - winRectDirtyAt >= WIN_SAVE_DEBOUNCE_MS) then
+        winRectDirtyAt = nil
+        peers.save_config(true)
+    end
     mq.doevents()
     mq.delay(peers.get_refresh_interval())
+end
+
+if winRectDirtyAt then
+    peers.save_config(true)
+    winRectDirtyAt = nil
 end
 
 print("[HSBots] Stopped.")

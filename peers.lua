@@ -979,19 +979,27 @@ function M.load_config()
     end
 end
 
-function M.save_config()
+function M.save_config(quiet)
     local all_config = read_all_config()
     all_config[MyName] = M.options
 
     local ok, err = pcall(mq.pickle, config_path, all_config)
     if ok then
-        print(string.format("\ay[HSBots] Saved UI config to %s\ax", config_path))
+        if not quiet then
+            print(string.format("\ay[HSBots] Saved UI config to %s\ax", config_path))
+        end
     else
         print(string.format("\ar[HSBots] Failed to write UI config to %s: %s\ax", config_path, tostring(err)))
     end
 end
 
 function M.update()
+    if not actor_mailbox or MyName == "Unknown" or MyName == "" or MyServer == "Unknown" or MyServer == "" then
+        M.init()
+        if not actor_mailbox then
+            return
+        end
+    end
     local now = elapsed()
     local targetInterval = get_target_refresh_interval()
     if now - lastRefreshTime >= targetInterval then
@@ -1030,24 +1038,33 @@ mq.bind("/peerui", function(line)
 end)
 
 function M.init()
-    print("[HSBots] Initializing...")
-    MyName = utils.safeTLO(mq.TLO.Me.CleanName, "Unknown")
-    MyServer = utils.safeTLO(mq.TLO.EverQuest.Server, "Unknown")
-    if MyName == "Unknown" or MyServer == "Unknown" then
-        print('\ar[HSBots] Failed to get character name or server.\ax')
-        return
+    local name = utils.safeTLO(mq.TLO.Me.CleanName, "")
+    local server = utils.safeTLO(mq.TLO.EverQuest.Server, "")
+    if name == "" or server == "" then
+        return false
     end
 
-    M.load_config()
-    actor_mailbox = actors.register('peer_status', peer_message_handler)
-    if not actor_mailbox then
-        print('\ar[HSBots] Failed to register actor mailbox "peer_status".\ax')
-        return
+    local changed = (MyName ~= name or MyServer ~= server)
+    MyName = name
+    MyServer = server
+
+    if changed or not actor_mailbox then
+        print(string.format("[HSBots] Initializing for %s on %s...", MyName, MyServer))
+        M.load_config()
     end
-    print("[HSBots] Actor mailbox registered successfully.")
+
+    if not actor_mailbox then
+        actor_mailbox = actors.register('peer_status', peer_message_handler)
+        if not actor_mailbox then
+            print('\ar[HSBots] Failed to register actor mailbox "peer_status".\ax')
+            return false
+        end
+        print("[HSBots] Actor mailbox registered successfully.")
+    end
 
     refreshPeers()
     print("[HSBots] Initialization complete.")
+    return true
 end
 
 function M.get_peer_data()

@@ -34,6 +34,7 @@ local MAILBOX_NAME = 'peer_command'
 local actor = nil
 local connectedPeers = {}
 local last_peer_refresh = 0
+local announced_name = nil
 local PEER_REFRESH_INTERVAL_MS = 60000
 local PEER_TIMEOUT_MS = 300000
 
@@ -65,6 +66,7 @@ local function announce_presence()
     local me = peer_name()
     if not me or me == '' then return end
     actor:send({ mailbox = MAILBOX_NAME }, { type = 'Announce', from = me })
+    announced_name = me
 end
 
 local function handle_message(message)
@@ -287,7 +289,8 @@ function M.maintain()
         end
     end
 
-    if now - last_peer_refresh >= PEER_REFRESH_INTERVAL_MS then
+    local me = peer_name()
+    if (me and me ~= '' and me ~= announced_name) or (now - last_peer_refresh >= PEER_REFRESH_INTERVAL_MS) then
         announce_presence()
         last_peer_refresh = now
     end
