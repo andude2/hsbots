@@ -58,6 +58,17 @@ Settings are saved per character inside Hailstone's script config directory (`sc
 - Uses `mq.gettime()` for the 200 ms publish interval instead of 1-second `os.time()`.
 - Removed unused `commons/zep.lua` and `mq.Icons` dependencies.
 
+## Permissions
+
+HSBots declares `read,commands,target,actions,move,chat,ui`:
+
+- `read` — read peer stats (HP, mana, endurance, pet HP, AA, tribute, target, combat, casting, zone, distance, group)
+- `commands` — register `/ac*` and `/peerui` commands, invite/raid/group roles, `/foreground`
+- `target` — right-click Target and forwarded `/target` commands
+- `move` — right-click Follow/Nav/Camp and forwarded movement commands
+- `actions` & `chat` — **only** so commands you explicitly send through `/aca`, `/acaa`, `/acg`, `/acz`, `/act`, or `/acalias` (like `/aca /say ...` or `/acg /cast ...`) are allowed to run; HSBots never speaks or casts on its own
+- `ui` — draw the HSBots switcher, AA totals, sort editor, and `/achelp` windows
+
 ## Credits
 
 Ported from EZBots. `commons/dkjson.lua` is David Kolf's JSON module (MIT).
