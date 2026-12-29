@@ -1,0 +1,11 @@
+hailstone-addon 1
+name hsbots
+kind script
+version 1.0.0
+autoload 1
+title HSBots
+description Peer monitor and click-to-foreground switcher for Hailstone (ported from EZBots).
+caps read,commands,target,actions,move,chat,events,ui
+required_tlos Me,Target,Zone,Group,Raid,Spawn,EverQuest,MacroQuest
+suggested_tlos none
+package any 22605 c1480f181d54d7c9684d907c86297c933a0bbead3635daf92cd27948dd585d87 hsbots-1.0.0.zip
