@@ -5,7 +5,7 @@ local actors = require('actors')
 
 local M = {}
 
-local alias_file_path = mq.configDir .. '/peer_aliases.ini'
+local alias_file_path = mq.configDir .. '/peer_aliases.lua'
 local aliases = {}
 
 local MAILBOX_NAME = 'peer_command'
@@ -97,59 +97,53 @@ function M.define_alias(name, members)
 end
 
 local function write_default_alias_file()
-    local file = io.open(alias_file_path, 'w')
-    if not file then
-        print(string.format("\ar[HSBots] Failed to create alias file at: %s\ax", alias_file_path))
+    local defaults = {
+        healers = { "ClericOne", "ClericTwo" },
+        tanks = { "WarriorMain", "PaladinAlt" },
+        casters = {},
+    }
+    local ok, err = pcall(mq.pickle, alias_file_path, defaults)
+    if not ok then
+        print(string.format("\ar[HSBots] Failed to create alias file at %s: %s\ax", alias_file_path, tostring(err)))
         return
     end
-
-    file:write("[aliases]\n")
-    file:write("healers = ClericOne, ClericTwo\n")
-    file:write("tanks = WarriorMain, PaladinAlt\n")
-    file:write("casters = \n")
-    file:write("; Add more alias groups as needed\n")
-    file:close()
-
     print(string.format("\ay[HSBots] Wrote default alias file to: %s\ax", alias_file_path))
 end
 
 function M.load_aliases()
     aliases = {}
-    local file = io.open(alias_file_path, 'r')
-    if not file then
+    local chunk = loadfile(alias_file_path)
+    if not chunk then
         write_default_alias_file()
-        file = io.open(alias_file_path, 'r')
-        if not file then
+        chunk = loadfile(alias_file_path)
+        if not chunk then
             return
         end
     end
 
-    local in_alias_section = false
-    for line in file:lines() do
-        line = line:match("^%s*(.-)%s*$")
-        if line == '' or line:sub(1, 1) == ';' then
-            -- skip empty and comment lines
-        elseif line:match("^%[.-%]$") then
-            in_alias_section = (line:lower() == '[aliases]')
-        elseif in_alias_section then
-            local key, val = line:match("^(.-)=(.+)$")
-            if key and val then
-                key = key:match("^%s*(.-)%s*$")
-                local members = {}
-                for name in val:gmatch("([^,]+)") do
+    local ok, parsed = pcall(chunk)
+    if not ok or type(parsed) ~= 'table' then
+        print(string.format("\ar[HSBots] Failed to load aliases from: %s\ax", alias_file_path))
+        return
+    end
+
+    for key, val in pairs(parsed) do
+        if type(key) == 'string' and type(val) == 'table' then
+            local members = {}
+            for _, name in ipairs(val) do
+                if type(name) == 'string' then
                     local trimmed = name:match("^%s*(.-)%s*$")
                     if trimmed and trimmed ~= "" then
                         table.insert(members, trimmed)
                     end
                 end
-                if #members > 0 then
-                    aliases[key:lower()] = members
-                end
+            end
+            if #members > 0 then
+                aliases[key:lower()] = members
             end
         end
     end
 
-    file:close()
     print(string.format("[HSBots] Loaded %d aliases", tablelength(aliases)))
 end
 

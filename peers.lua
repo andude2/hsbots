@@ -6,9 +6,8 @@ local imgui   = require('ImGui')
 local actors  = require('actors')
 local utils   = require('commons.utils')
 local command = require('commons.commands')
-local json    = require('commons.dkjson')
 
-local config_path    = string.format('%s/peer_ui_config.json', mq.configDir)
+local config_path    = string.format('%s/peer_ui_config.lua', mq.configDir)
 local enduranceUsers = utils.makeSet({ "BRD", "BST", "BER", "MNK", "PAL", "RNG", "ROG", "SHD", "WAR" })
 local manaUsers      = utils.makeSet({ "BRD", "BST", "CLR", "DRU", "ENC", "MAG", "NEC", "PAL", "RNG", "SHD", "SHM", "WIZ" })
 local petClasses     = utils.makeSet({ "BST", "DRU", "ENC", "MAG", "NEC", "SHD", "SHM" })
@@ -92,14 +91,12 @@ local function formatNumberWithCommas(num)
 end
 
 local function read_all_config()
-    local file = io.open(config_path, "r")
-    if not file then
+    local chunk = loadfile(config_path)
+    if not chunk then
         return {}
     end
-    local content = file:read("*a")
-    file:close()
-    local parsed = json.decode(content)
-    if type(parsed) ~= "table" then
+    local ok, parsed = pcall(chunk)
+    if not ok or type(parsed) ~= "table" then
         return {}
     end
     return parsed
@@ -985,13 +982,11 @@ function M.save_config()
     local all_config = read_all_config()
     all_config[MyName] = M.options
 
-    local file = io.open(config_path, "w")
-    if file then
-        file:write(json.encode(all_config, { indent = true }))
-        file:close()
+    local ok, err = pcall(mq.pickle, config_path, all_config)
+    if ok then
         print(string.format("\ay[HSBots] Saved UI config to %s\ax", config_path))
     else
-        print(string.format("\ar[HSBots] Failed to write UI config to %s\ax", config_path))
+        print(string.format("\ar[HSBots] Failed to write UI config to %s: %s\ax", config_path, tostring(err)))
     end
 end
 

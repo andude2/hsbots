@@ -38,7 +38,7 @@ HSBots declares `autoload 1`, so it starts automatically on each character once 
 | `/savepeerui` | Save current layout and options |
 | `/peerui importprofile <char>` | Import saved options/sort order from another character |
 
-Settings are saved per character inside Hailstone's script config directory (`scripts/config/hsbots/peer_ui_config.json` and `peer_aliases.ini`).
+Settings are saved per character inside Hailstone's script config directory (`scripts/config/hsbots/peer_ui_config.lua` and `peer_aliases.lua`) using `mq.pickle` and `loadfile`.
 
 ## Changes from EZBots
 
