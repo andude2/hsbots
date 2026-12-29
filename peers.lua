@@ -61,36 +61,8 @@ local actor_mailbox    = nil
 local MyName           = utils.safeTLO(mq.TLO.Me.CleanName, "Unknown")
 local MyServer         = utils.safeTLO(mq.TLO.EverQuest.Server, "Unknown")
 
--- AA tracking (EZ Linux chat fallback)
-local actualAAPoints = nil
-local aa_said        = false
-
-local function isEZLinuxServer()
-    local serverName = utils.safeTLO(mq.TLO.EverQuest.Server, "")
-    return serverName == "EZ (Linux) x4 Exp"
-end
-
-local function aaGainCallback(_, totalAmount)
-    local cleanTotal = string.gsub(totalAmount or "", ",", "")
-    local total = tonumber(cleanTotal)
-    if total then
-        actualAAPoints = total
-    end
-end
-
-local function aaDisplayCallback(_, aaAmount)
-    local cleanAmount = string.gsub(aaAmount or "", ",", "")
-    local points = tonumber(cleanAmount)
-    if points then
-        actualAAPoints = points
-        print(string.format("[HSBots] Captured actual AA points: %s", aaAmount))
-    end
-end
-
+-- AA tracking
 local function getActualAAPoints()
-    if isEZLinuxServer() and actualAAPoints then
-        return actualAAPoints
-    end
     return utils.safeTLO(mq.TLO.Me.AAPoints, 0)
 end
 
@@ -106,14 +78,6 @@ local function normalizeAAPoints(value)
         end
     end
     return 0
-end
-
-local function requestAAUpdate()
-    if not isEZLinuxServer() or aa_said then
-        return
-    end
-    mq.cmd('/say #AA')
-    aa_said = true
 end
 
 local function formatNumberWithCommas(num)
@@ -292,8 +256,6 @@ local function publishHealthStatus()
     if not actor_mailbox then
         return
     end
-
-    requestAAUpdate()
 
     local status = {
         name           = MyName,
@@ -1087,12 +1049,6 @@ function M.init()
         return
     end
     print("[HSBots] Actor mailbox registered successfully.")
-
-    if isEZLinuxServer() then
-        mq.event("aa_display_capture", "Unspent AA: #1#", aaDisplayCallback)
-        mq.event("aa_gain_capture", "#*#You now have #1# ability point(s)#*#", aaGainCallback)
-        requestAAUpdate()
-    end
 
     refreshPeers()
     print("[HSBots] Initialization complete.")
