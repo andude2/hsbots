@@ -422,8 +422,9 @@ local function refreshPeers()
     end
 
     local font_scale = math.max(0.5, tonumber(M.options.font_scale) or 1.0)
-    local _, base_line_h = imgui.CalcTextSize("Ay")
-    local line_h = (base_line_h and base_line_h > 0) and base_line_h or 15
+    -- Unattached headless boxes have no initialized ImGui font outside draw callbacks
+    local ok_calc, _, base_line_h = pcall(imgui.CalcTextSize, "Ay")
+    local line_h = (ok_calc and base_line_h and base_line_h > 0) and base_line_h or 15
     local single_data_row_height = (line_h * font_scale) + 6
     local table_header_height = single_data_row_height + 4
     local calculated_height = 0
