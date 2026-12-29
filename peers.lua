@@ -754,7 +754,7 @@ function M.draw_aa_window()
     if not M.show_aa_window.value then return end
 
     imgui.SetNextWindowSize(ImVec2(400, 500), ImGuiCond.FirstUseEver)
-    local visible, open = imgui.Begin("Peer AA Totals", M.show_aa_window.value, ImGuiWindowFlags.NoCollapse)
+    local open, visible = imgui.Begin("Peer AA Totals", M.show_aa_window.value, ImGuiWindowFlags.NoCollapse)
     M.show_aa_window.value = open
 
     if visible then
@@ -841,7 +841,7 @@ function M.draw_sort_editor()
     M.options.custom_order = M.options.custom_order or {}
 
     imgui.SetNextWindowSize(ImVec2(320, 420), ImGuiCond.FirstUseEver)
-    local visible, open = imgui.Begin("Edit Peer Sort Order", M.show_sort_editor.value, ImGuiWindowFlags.NoCollapse)
+    local open, visible = imgui.Begin("Edit Peer Sort Order", M.show_sort_editor.value, ImGuiWindowFlags.NoCollapse)
     M.show_sort_editor.value = open
 
     if visible then

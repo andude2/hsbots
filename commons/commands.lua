@@ -486,7 +486,7 @@ function M.draw_help_window()
     if not M.show_help_window.value then return end
 
     imgui.SetNextWindowSize(ImVec2(560, 420), ImGuiCond.FirstUseEver)
-    local visible, open = imgui.Begin("HSBots Command Help (/achelp)", M.show_help_window.value, ImGuiWindowFlags.NoCollapse)
+    local open, visible = imgui.Begin("HSBots Command Help (/achelp)", M.show_help_window.value, ImGuiWindowFlags.NoCollapse)
     M.show_help_window.value = open
 
     if visible then

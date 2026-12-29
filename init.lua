@@ -66,7 +66,7 @@ local function CombinedUI()
     end
 
     local windowFlags = peers.options.borderless and ImGuiWindowFlags.NoTitleBar or ImGuiWindowFlags.None
-    local visible, open = imgui.Begin("HSBots", combinedUIOpen.value, windowFlags)
+    local open, visible = imgui.Begin("HSBots", combinedUIOpen.value, windowFlags)
     combinedUIOpen.value = open
 
     if visible then
