@@ -182,7 +182,7 @@ local function CombinedUI()
         end
         imgui.Separator()
 
-        local opened = imgui.BeginChild("PeerListChild", ImVec2(0, peerData.cached_height), false, ImGuiWindowFlags.None)
+        local opened = imgui.BeginChild("PeerListChild", ImVec2(0, 0), false, ImGuiWindowFlags.None)
         if opened then
             imgui.SetWindowFontScale(get_peer_font_scale())
             peers.draw_peer_list()
